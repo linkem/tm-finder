@@ -91,14 +91,18 @@
       </div>
 
       <div class="filter-group">
-        <span class="filter-label">Kategorie</span>
-        <div id="category-facets" class="facet-list"></div>
+        <details class="collapsible-group">
+          <summary class="filter-label collapsible-summary">Kategorie</summary>
+          <div id="category-facets" class="facet-list" style="margin-top: 8px;"></div>
+        </details>
       </div>
 
       <div class="filter-group">
-        <span class="filter-label">Tagi</span>
-        <input id="tag-search" class="tag-search" type="text" placeholder="Filtruj tagi..." autocomplete="off">
-        <div id="tag-facets" class="facet-list facet-list--scroll"></div>
+        <details class="collapsible-group">
+          <summary class="filter-label collapsible-summary">Tagi</summary>
+          <input id="tag-search" class="tag-search" type="text" placeholder="Filtruj tagi..." autocomplete="off" style="margin-top: 8px;">
+          <div id="tag-facets" class="facet-list facet-list--scroll"></div>
+        </details>
       </div>
     </aside>
 
