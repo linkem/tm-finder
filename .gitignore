@@ -1,0 +1,8 @@
+# Surowe i pośrednie pliki danych
+wyniki.json
+detale*.jsonl
+recipes_normalized.json
+
+# Lokalne pliki systemowe / edytorów
+.DS_Store
+Thumbs.db

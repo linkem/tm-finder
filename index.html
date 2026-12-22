@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Wyszukiwarka przepisów Cookidoo</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar__inner">
+      <div class="brand">
+        <span class="brand__dot" aria-hidden="true"></span>
+        <div>
+          <h1>Wyszukiwarka przepisów</h1>
+          <p id="dataset-stats" class="brand__sub">Ładowanie bazy...</p>
+        </div>
+      </div>
+
+      <div class="topbar__actions">
+        <label class="btn btn--ghost" title="Wczytaj inny plik recipes_normalized.json">
+          Wczytaj JSON
+          <input type="file" id="file-input" accept=".json" hidden>
+        </label>
+        <button id="reset-filters" class="btn btn--ghost" type="button">Wyczyść filtry</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="sidebar" aria-label="Filtry">
+      <div class="filter-group">
+        <label class="filter-label" for="include-input">Mam w lodówce (składniki)</label>
+        <div class="chip-input-wrap autocomplete-wrap">
+          <input id="include-input" type="text" placeholder="np. cebula, jajka (Enter lub ,)" autocomplete="off">
+          <div id="include-suggestions" class="suggestions" hidden></div>
+        </div>
+        <div id="include-chips" class="chip-list chip-list--active"></div>
+      </div>
+
+      <div class="filter-group">
+        <label class="filter-label" for="exclude-input">Wyklucz składniki</label>
+        <div class="chip-input-wrap autocomplete-wrap">
+          <input id="exclude-input" type="text" placeholder="np. orzech, mleko (Enter lub ,)" autocomplete="off">
+          <div id="exclude-suggestions" class="suggestions" hidden></div>
+        </div>
+        <div id="exclude-chips" class="chip-list chip-list--exclude"></div>
+      </div>
+
+      <div class="filter-group filter-group--grid">
+        <div>
+          <label class="filter-label" for="max-time">Max czas (min)</label>
+          <input id="max-time" type="number" min="0" step="5" placeholder="dowolny">
+        </div>
+        <div>
+          <label class="filter-label" for="min-rating">Min ocena</label>
+          <input id="min-rating" type="number" min="0" max="5" step="0.1" value="4" placeholder="np. 4.3">
+        </div>
+        <div>
+          <label class="filter-label" for="max-kcal">Max kcal</label>
+          <input id="max-kcal" type="number" min="0" step="50" placeholder="dowolna">
+        </div>
+        <div>
+          <label class="filter-label" for="match-mode">Tryb składników</label>
+          <select id="match-mode">
+            <option value="all">Wszystkie (AND)</option>
+            <option value="any">Dowolny (OR)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="filter-group">
+        <span class="filter-label">Poziom trudności</span>
+        <div id="difficulty-facets" class="chip-list"></div>
+      </div>
+
+      <div class="filter-group" hidden>
+        <span class="filter-label">Wersja Thermomix</span>
+        <div id="tm-facets" class="chip-list"></div>
+      </div>
+
+      <div class="filter-group">
+        <label class="toggle-row">
+          <input id="expand-synonyms" type="checkbox" checked>
+          <span>Uwzględniaj pokrewne składniki (np. cebula → szalotka)</span>
+        </label>
+        <label class="toggle-row" style="margin-top: 8px;">
+          <input id="only-instructions" type="checkbox">
+          <span>Tylko z krokami przygotowania</span>
+        </label>
+      </div>
+
+      <div class="filter-group">
+        <span class="filter-label">Kategorie</span>
+        <div id="category-facets" class="facet-list"></div>
+      </div>
+
+      <div class="filter-group">
+        <span class="filter-label">Tagi</span>
+        <input id="tag-search" class="tag-search" type="text" placeholder="Filtruj tagi..." autocomplete="off">
+        <div id="tag-facets" class="facet-list facet-list--scroll"></div>
+      </div>
+    </aside>
+
+    <section class="content">
+      <div class="search-bar">
+        <input
+          id="search-input"
+          type="search"
+          placeholder="Szukaj po nazwie, składniku, tagu lub kategorii (np. sledz, ciasteczka, obiad)..."
+          autocomplete="off"
+        >
+        <select id="sort-select" aria-label="Sortowanie">
+          <option value="reviews" selected>Najpopularniejsze (opinie)</option>
+          <option value="rating">Najwyższa ocena</option>
+          <option value="match">Najwięcej pasujących składników</option>
+          <option value="time">Najkrótszy czas</option>
+          <option value="kcal">Najmniej kcal</option>
+          <option value="newest">Najnowsze</option>
+          <option value="title">Alfabetycznie (A–Z)</option>
+        </select>
+      </div>
+
+      <div class="results-meta">
+        <span id="results-count">0 wyników</span>
+        <span id="active-summary" class="results-meta__hint"></span>
+      </div>
+
+      <div id="cards-grid" class="grid"></div>
+
+      <div class="load-more-wrap">
+        <button id="load-more" class="btn btn--primary" type="button" hidden>Pokaż więcej</button>
+      </div>
+    </section>
+  </main>
+
+  <div id="modal-backdrop" class="modal-backdrop" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <button id="modal-close" class="modal__close" type="button" aria-label="Zamknij">&times;</button>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Ładowane lokalnie bez serwera (brak problemu CORS przy file://) -->
+  <script src="recipes_data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
