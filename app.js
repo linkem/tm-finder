@@ -15,7 +15,7 @@
     expandSynonyms: true,
     onlyInstructions: false,
     difficulty: new Set(),
-    tmVersions: new Set(),
+    tmVersions: new Set(["TM6"]),
     categories: new Set(),
     tags: new Set(),
     tagFilterText: "",
@@ -797,7 +797,7 @@
     state.expandSynonyms = true;
     state.onlyInstructions = false;
     state.difficulty.clear();
-    state.tmVersions.clear();
+    state.tmVersions = new Set(["TM6"]);
     state.categories.clear();
     state.tags.clear();
     state.tagFilterText = "";
