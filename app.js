@@ -108,6 +108,7 @@
       const tmVersions = asArray(r.tmVersions);
       const ingredients = asArray(r.ingredients);
       const ingredientsNorm = asArray(r.ingredientsNorm);
+      const ingredientsNormByRaw = asArray(r.ingredientsNormByRaw);
       const ingredientGroupMap = r.ingredientGroupMap && typeof r.ingredientGroupMap === "object"
         ? r.ingredientGroupMap
         : {};
@@ -122,6 +123,7 @@
         tmVersions,
         ingredients,
         ingredientsNorm,
+        ingredientsNormByRaw,
         ingredientGroupMap,
         hints,
         _titleFold: r.titleFold ? fold(r.titleFold) : fold(r.title),
@@ -326,12 +328,17 @@
     return word.replace(/(owych|owego|owej|owym|owie|ami|ach|ów|ow|ek|ki|ka|ku|ke|ie|ia|ii|io|ą|ę|y|i|a|e|o|u)$/, "");
   }
 
-  function matchesIngredientToken(recipe, token, ingredientFilter) {
+  function matchesIngredientToken(recipe, token, ingredientFilter, ingredientIndex) {
     if (!token) return true;
     const exact = normalizeIngredientTerm(token);
-    const ingredients = ingredientFilter === undefined
+    const ingredientForMatch = ingredientFilter === undefined
+      ? undefined
+      : ingredientIndex === undefined
+        ? ingredientFilter
+        : recipe.ingredientsNormByRaw[ingredientIndex] || ingredientFilter;
+    const ingredients = ingredientForMatch === undefined
       ? (recipe.ingredientsNorm.length ? recipe.ingredientsNorm : recipe.ingredients)
-      : [ingredientFilter];
+      : [ingredientForMatch];
     const matchesExact = ingredients.some((ingredient) => {
       const normalizedIngredient = normalizeIngredientTerm(ingredient);
       return normalizedIngredient === exact || normalizedIngredient.split(/\s+/).includes(exact);
@@ -641,9 +648,9 @@
     const inc = state.includeIngredients;
     const ingHtml = r.ingredients.length
       ? r.ingredients
-          .map((ing) => {
+          .map((ing, ingredientIndex) => {
             const isMatched = inc.length > 0 && inc.some((t) =>
-              matchesIngredientToken(r, t, ing)
+              matchesIngredientToken(r, t, ing, ingredientIndex)
             );
             return `<li class="${isMatched ? "is-matched" : ""}">${escapeHtml(ing)}</li>`;
           })

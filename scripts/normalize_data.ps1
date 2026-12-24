@@ -278,10 +278,12 @@ foreach ($id in ($byId.Keys | Sort-Object)) {
     $hints = @(Ensure-StringArray $d.hints)
 
     $ingredientsNorm = @()
+    $ingredientsNormByRaw = New-Object System.Collections.Generic.List[string]
     $ingredientsSeen = @{}
     $ingredientGroupMap = [ordered]@{}
     foreach ($ing in $ingredients) {
         $ni = Normalize-Ingredient $ing
+        $ingredientsNormByRaw.Add($ni)
         if (-not $ni) { continue }
         if (-not $ingredientsSeen.ContainsKey($ni)) {
             $ingredientsSeen[$ni] = $true
@@ -323,6 +325,7 @@ foreach ($id in ($byId.Keys | Sort-Object)) {
         protein           = $protein
         ingredients       = $ingredients
         ingredientsNorm   = $ingredientsNorm
+        ingredientsNormByRaw = $ingredientsNormByRaw.ToArray()
         ingredientGroupMap = $ingredientGroupMap
         ingredientsSearch = $ingredientsSearch
         instructions      = $instructions
