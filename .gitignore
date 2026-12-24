@@ -6,3 +6,4 @@ recipes_normalized.json
 # Lokalne pliki systemowe / edytorów
 .DS_Store
 Thumbs.db
+ingredients_unique.txt
