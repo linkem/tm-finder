@@ -70,6 +70,16 @@
       .replace(/[\u0300-\u036f]/g, "");
   }
 
+  const ingredientCanonicalMap = new Map(
+    Object.entries(window.RECIPES_INGREDIENT_MAP || {})
+      .map(([from, to]) => [fold(from), fold(to)])
+  );
+
+  function normalizeIngredientTerm(term) {
+    const normalized = fold(term).trim();
+    return ingredientCanonicalMap.get(normalized) || normalized;
+  }
+
   function escapeHtml(text) {
     return String(text ?? "")
       .replace(/&/g, "&amp;")
@@ -103,12 +113,7 @@
       const instructions = asArray(r.instructions);
       const hints = asArray(r.hints);
 
-      const searchText = r.searchText
-        ? fold(r.searchText)
-        : fold([r.title, ...categories, ...keywords, ...ingredientsNorm, ...ingredients].join(" | "));
-      const ingredientsSearch = r.ingredientsSearch
-        ? fold(r.ingredientsSearch)
-        : fold((ingredientsNorm.length ? ingredientsNorm : ingredients).join(" | "));
+      const textSearch = fold([r.title, ...categories, ...keywords].join(" | "));
 
       return {
         ...r,
@@ -120,8 +125,7 @@
         instructions,
         hints,
         _titleFold: r.titleFold ? fold(r.titleFold) : fold(r.title),
-        _searchText: searchText,
-        _ingSearch: ingredientsSearch,
+        _textSearch: textSearch,
         _pubTs: r.publishedAt ? Date.parse(r.publishedAt) || 0 : 0
       };
     });
@@ -346,31 +350,46 @@
 
   function expandTerm(token) {
     if (!state.expandSynonyms) return [token];
-    const f = fold(token);
-    const stem = stemPl(f);
+    const f = normalizeIngredientTerm(token);
     for (const [key, children] of Object.entries(INGREDIENT_TAXONOMY)) {
-      if (key === f || stemPl(key) === stem) {
+      if (key === f) {
         return [...new Set([f, ...children])];
       }
     }
     return [f];
   }
 
-  function matchesToken(haystack, token) {
+  function matchesIngredientToken(ingredients, token) {
     if (!token) return true;
-    const candidates = expandTerm(token);
-    for (const cand of candidates) {
-      if (haystack.includes(cand)) return true;
-      const stem = stemPl(cand);
-      if (stem.length >= 3 && haystack.includes(stem)) return true;
+    const candidates = expandTerm(token).map(normalizeIngredientTerm);
+    for (const ingredient of ingredients) {
+      const normalizedIngredient = normalizeIngredientTerm(ingredient);
+      const words = normalizedIngredient.split(/\s+/).map(normalizeIngredientTerm);
+      if (candidates.some((candidate) =>
+        normalizedIngredient === candidate || words.includes(candidate)
+      )) {
+        return true;
+      }
     }
     return false;
+  }
+
+  function matchesTextToken(haystack, token) {
+    return !token || haystack.includes(fold(token));
+  }
+
+  function matchesRecipeQueryToken(recipe, token) {
+    return matchesTextToken(recipe._textSearch, token) ||
+      matchesIngredientToken(
+        recipe.ingredientsNorm.length ? recipe.ingredientsNorm : recipe.ingredients,
+        token
+      );
   }
 
   function parseChipInput(raw) {
     return raw
       .split(/[,;]+/)
-      .map((s) => fold(s.trim()))
+      .map((s) => normalizeIngredientTerm(s))
       .filter(Boolean);
   }
 
@@ -426,7 +445,7 @@
       if (queryTokens.length > 0) {
         let ok = true;
         for (const tok of queryTokens) {
-          if (!matchesToken(r._searchText, tok)) {
+          if (!matchesRecipeQueryToken(r, tok)) {
             ok = false;
             break;
           }
@@ -435,13 +454,19 @@
       }
 
       if (exc.length > 0) {
-        if (exc.some((term) => matchesToken(r._ingSearch, term))) continue;
+        if (exc.some((term) => matchesIngredientToken(
+          r.ingredientsNorm.length ? r.ingredientsNorm : r.ingredients,
+          term
+        ))) continue;
       }
 
       let matchedCount = 0;
       if (inc.length > 0) {
         for (const term of inc) {
-          if (matchesToken(r._ingSearch, term)) matchedCount++;
+          if (matchesIngredientToken(
+            r.ingredientsNorm.length ? r.ingredientsNorm : r.ingredients,
+            term
+          )) matchedCount++;
         }
         if (state.matchMode === "all" && matchedCount < inc.length) continue;
         if (state.matchMode === "any" && matchedCount === 0) continue;
@@ -643,8 +668,9 @@
     const ingHtml = r.ingredients.length
       ? r.ingredients
           .map((ing) => {
-            const folded = fold(ing);
-            const isMatched = inc.length > 0 && inc.some((t) => matchesToken(folded, t));
+            const isMatched = inc.length > 0 && inc.some((t) =>
+              matchesIngredientToken([ing], t)
+            );
             return `<li class="${isMatched ? "is-matched" : ""}">${escapeHtml(ing)}</li>`;
           })
           .join("")
