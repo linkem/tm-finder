@@ -84,6 +84,8 @@ function Normalize-Ingredient {
         if ($next -eq $s) { break }
         $s = $next
     }
+    # Usuń dopisek o przygotowaniu składnika w Thermomixie
+    $s = [regex]::Replace($s, '\s*,?\s+wykonan(?:ego|ej)\s+w\s+tm(?:\s*\d+)?$', '')
     # Utnij opisy po przecinku (np. "filetów ze śledzi, solonych, à la Matjas" -> "filetów ze śledzi")
     if ($s.Contains(",")) {
         $head = $s.Split(",")[0].Trim()

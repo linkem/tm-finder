@@ -31,11 +31,12 @@ flowchart LR
   end
 ```
 
-The data collection scripts create intermediate files. The normalizer cleans
-and canonicalizes ingredient names, applies the configured ingredient groups,
-and writes the browser-ready JavaScript bundle. The page loads that bundle
-directly as `window.RECIPES_DATA`, then hydrates the records and builds the
-ingredient autocomplete and group counts.
+The data collection scripts create intermediate files. The normalizer removes
+quantities, units, and preparation notes, canonicalizes ingredient names,
+applies the configured ingredient groups, and writes the browser-ready
+JavaScript bundle. The page loads that bundle directly as `window.RECIPES_DATA`,
+then hydrates the records and builds the ingredient autocomplete and group
+counts.
 
 ## Run the application
 
