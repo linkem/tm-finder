@@ -28,9 +28,10 @@
       <div class="filter-group">
         <label class="filter-label" for="include-input">Mam w lodówce (składniki)</label>
         <div class="chip-input-wrap autocomplete-wrap">
-          <input id="include-input" type="text" placeholder="np. cebula, jajka (Enter lub ,)" autocomplete="off">
+          <input id="include-input" type="text" placeholder="np. cebula, jajka" autocomplete="off" aria-describedby="include-hint">
           <div id="include-suggestions" class="suggestions" hidden></div>
         </div>
+        <p id="include-hint" class="filter-hint" aria-live="polite">Wybierz znormalizowany składnik lub grupę z podpowiedzi.</p>
         <div id="include-chips" class="chip-list chip-list--active"></div>
       </div>
 

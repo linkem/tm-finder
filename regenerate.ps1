@@ -1,0 +1,1 @@
+& '.\scripts\normalize_data.ps1' -DetailsPaths '.\scripts\detale.jsonl' -BaseListPath '.\scripts\wyniki.json' -OutputJson '.\scripts\recipes_normalized.json' -OutputJs '.\recipes_data.js'

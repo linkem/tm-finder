@@ -20,6 +20,8 @@
     tagFilterText: "",
     sort: "reviews",
     ingredientVocab: [],
+    ingredientVocabNames: new Set(),
+    ingredientGroupNames: new Set(),
     ingredientGroupCounts: new Map(),
     activeSuggestionIdx: -1
   };
@@ -30,6 +32,7 @@
     searchInput: document.getElementById("search-input"),
     sortSelect: document.getElementById("sort-select"),
     includeInput: document.getElementById("include-input"),
+    includeHint: document.getElementById("include-hint"),
     includeSuggestions: document.getElementById("include-suggestions"),
     includeChips: document.getElementById("include-chips"),
     excludeInput: document.getElementById("exclude-input"),
@@ -148,10 +151,15 @@
     state.ingredientVocab = [...map.entries()]
       .map(([name, count]) => ({ name, fold: fold(name), count }))
       .sort((a, b) => b.count - a.count || a.fold.localeCompare(b.fold, "pl"));
+    state.ingredientVocabNames = new Set(
+      state.ingredientVocab.map(({ name }) => normalizeIngredientTerm(name))
+    );
   }
 
-  function createIngredientAutocomplete(inputEl, suggestionsEl, getTargetArray) {
+  function createIngredientAutocomplete(inputEl, suggestionsEl, getTargetArray, options = {}) {
     let activeIdx = -1;
+    const { knownTermsOnly = false, statusEl = null } = options;
+    const defaultStatus = statusEl?.textContent || "";
 
     function hide() {
       suggestionsEl.hidden = true;
@@ -159,7 +167,29 @@
       activeIdx = -1;
     }
 
+    function clearValidation() {
+      inputEl.removeAttribute("aria-invalid");
+      if (statusEl) {
+        statusEl.textContent = defaultStatus;
+        statusEl.classList.remove("is-error");
+      }
+    }
+
     function addTerm(term) {
+      const terms = parseChipInput(term);
+      if (knownTermsOnly && terms.some((item) =>
+        !state.ingredientVocabNames.has(item) && !state.ingredientGroupNames.has(item)
+      )) {
+        inputEl.setAttribute("aria-invalid", "true");
+        if (statusEl) {
+          statusEl.textContent = "Nie dodano tekstu — wybierz znormalizowany składnik lub grupę z podpowiedzi.";
+          statusEl.classList.add("is-error");
+        }
+        render();
+        return;
+      }
+
+      clearValidation();
       addChips(getTargetArray(), term);
       inputEl.value = "";
       hide();
@@ -193,16 +223,17 @@
       // 1. Podpowiadaj również nazwy grup z taksonomii (np. kurczak, mięso, nabiał, orzech)
       if (state.expandSynonyms) {
         for (const groupKey of state.ingredientGroupCounts.keys()) {
-          if (already.has(groupKey)) continue;
-          const exact = groupKey === q;
-          const starts = groupKey.startsWith(q);
-          const contains = !starts && (groupKey.includes(q) || (qStem.length >= 3 && groupKey.includes(qStem)));
+          const groupFold = normalizeIngredientTerm(groupKey);
+          if (already.has(groupFold)) continue;
+          const exact = groupFold === q;
+          const starts = groupFold.startsWith(q);
+          const contains = !starts && (groupFold.includes(q) || (qStem.length >= 3 && groupFold.includes(qStem)));
           if (!starts && !contains) continue;
-          seenSuggestions.add(groupKey);
+          seenSuggestions.add(groupFold);
           matches.push({
             item: {
               name: groupKey,
-              fold: groupKey,
+              fold: groupFold,
               count: state.ingredientGroupCounts.get(groupKey) || 0,
               isGroup: true
             },
@@ -261,7 +292,10 @@
       suggestionsEl.hidden = false;
     }
 
-    inputEl.addEventListener("input", render);
+    inputEl.addEventListener("input", () => {
+      clearValidation();
+      render();
+    });
     inputEl.addEventListener("blur", () => setTimeout(hide, 150));
     inputEl.addEventListener("keydown", (e) => {
       const items = suggestionsEl.querySelectorAll(".suggestion-item");
@@ -299,13 +333,14 @@
       }
     });
 
-    return { hide };
+    return { hide, clearValidation };
   }
 
   const includeAC = createIngredientAutocomplete(
     els.includeInput,
     els.includeSuggestions,
-    () => state.includeIngredients
+    () => state.includeIngredients,
+    { knownTermsOnly: true, statusEl: els.includeHint }
   );
   const excludeAC = createIngredientAutocomplete(
     els.excludeInput,
@@ -364,6 +399,7 @@
     }
 
     state.ingredientGroupCounts = counts;
+    state.ingredientGroupNames = new Set([...counts.keys()].map(normalizeIngredientTerm));
   }
 
   function matchesTextToken(haystack, token) {
@@ -798,6 +834,7 @@
     els.searchInput.value = "";
     els.includeInput.value = "";
     includeAC.hide();
+    includeAC.clearValidation();
     els.excludeInput.value = "";
     excludeAC.hide();
     els.matchMode.value = "all";
