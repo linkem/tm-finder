@@ -600,12 +600,12 @@ select:focus {
   font-weight: 600;
 }
 
-.step-list {
+.hint-list {
   margin: 0;
   padding-left: 20px;
 }
 
-.step-list li {
+.hint-list li {
   margin-bottom: 10px;
   font-size: 0.92rem;
 }

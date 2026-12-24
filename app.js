@@ -13,7 +13,6 @@
     minRating: 4,
     maxKcal: null,
     expandSynonyms: true,
-    onlyInstructions: false,
     difficulty: new Set(),
     tmVersions: new Set(["TM6"]),
     categories: new Set(),
@@ -21,12 +20,12 @@
     tagFilterText: "",
     sort: "reviews",
     ingredientVocab: [],
+    ingredientGroupCounts: new Map(),
     activeSuggestionIdx: -1
   };
 
   const els = {
     stats: document.getElementById("dataset-stats"),
-    fileInput: document.getElementById("file-input"),
     resetBtn: document.getElementById("reset-filters"),
     searchInput: document.getElementById("search-input"),
     sortSelect: document.getElementById("sort-select"),
@@ -41,7 +40,6 @@
     maxKcal: document.getElementById("max-kcal"),
     matchMode: document.getElementById("match-mode"),
     expandSynonyms: document.getElementById("expand-synonyms"),
-    onlyInstructions: document.getElementById("only-instructions"),
     difficultyFacets: document.getElementById("difficulty-facets"),
     tmFacets: document.getElementById("tm-facets"),
     categoryFacets: document.getElementById("category-facets"),
@@ -110,7 +108,6 @@
       const tmVersions = asArray(r.tmVersions);
       const ingredients = asArray(r.ingredients);
       const ingredientsNorm = asArray(r.ingredientsNorm);
-      const instructions = asArray(r.instructions);
       const hints = asArray(r.hints);
 
       const textSearch = fold([r.title, ...categories, ...keywords].join(" | "));
@@ -122,7 +119,6 @@
         tmVersions,
         ingredients,
         ingredientsNorm,
-        instructions,
         hints,
         _titleFold: r.titleFold ? fold(r.titleFold) : fold(r.title),
         _textSearch: textSearch,
@@ -198,7 +194,12 @@
           if (!starts && !contains) continue;
           seenSuggestions.add(groupKey);
           matches.push({
-            item: { name: groupKey, fold: groupKey, count: null, isGroup: true },
+            item: {
+              name: groupKey,
+              fold: groupKey,
+              count: state.ingredientGroupCounts.get(groupKey) || 0,
+              isGroup: true
+            },
             score: exact ? 4 : starts ? 1 : 0
           });
         }
@@ -237,7 +238,7 @@
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "suggestion-item";
-        const rightLabel = item.isGroup ? "grupa" : String(item.count);
+        const rightLabel = item.isGroup ? `${item.count} • grupa` : String(item.count);
         btn.innerHTML = `<span>${escapeHtml(item.name)}</span><span class="suggestion-item__count">${rightLabel}</span>`;
         btn.addEventListener("mousedown", (e) => {
           e.preventDefault();
@@ -309,9 +310,9 @@
   function setDataset(rawList, sourceLabel) {
     state.recipes = hydrateRecipes(rawList);
     buildIngredientVocab();
-    const withInstr = state.recipes.filter((r) => r.instructions.length > 0).length;
+    buildIngredientGroupCounts();
     const withTags = state.recipes.filter((r) => r.keywords.length > 0).length;
-    els.stats.textContent = `${state.recipes.length} przepisów • z tagami: ${withTags} • z krokami: ${withInstr}${sourceLabel ? " (" + sourceLabel + ")" : ""}`;
+    els.stats.textContent = `${state.recipes.length} przepisów • z tagami: ${withTags}${sourceLabel ? " (" + sourceLabel + ")" : ""}`;
     renderAll();
   }
 
@@ -327,6 +328,7 @@
     "jajko": ["jajko", "jajo", "zoltko", "bialko"],
     "jajo": ["jajko", "jajo", "zoltko", "bialko"],
     "cukier": ["cukier", "puder", "trzcinowy", "waniliowy", "zelujacy"],
+    "drozdze": ["drozdz"],
     "maka": ["maka", "pszenna", "orkiszowa", "zytnia", "gryczana", "kukurydziana", "ryzowa", "migdalowa", "kokosowa"],
     "pomidor": ["pomidor", "passata", "przecier pomidorowy", "koncentrat pomidorowy"],
     "papryka": ["papryka", "chili", "chilli", "jalapeno", "pepperoni"],
@@ -371,6 +373,10 @@
   function matchesIngredientToken(ingredients, token) {
     if (!token) return true;
     const { exact, related } = expandTerm(token);
+    return matchesIngredientCandidates(ingredients, exact, related);
+  }
+
+  function matchesIngredientCandidates(ingredients, exact, related) {
     for (const ingredient of ingredients) {
       const normalizedIngredient = normalizeIngredientTerm(ingredient);
       const words = normalizedIngredient.split(/\s+/).map(normalizeIngredientTerm);
@@ -380,6 +386,25 @@
       )) return true;
     }
     return false;
+  }
+
+  function buildIngredientGroupCounts() {
+    state.ingredientGroupCounts = new Map(
+      Object.entries(INGREDIENT_TAXONOMY).map(([group, children]) => {
+        const exact = normalizeIngredientTerm(group);
+        const related = children
+          .map(normalizeIngredientTerm)
+          .filter((candidate) => candidate !== exact);
+        const count = state.recipes.filter((recipe) =>
+          matchesIngredientCandidates(
+            recipe.ingredientsNorm.length ? recipe.ingredientsNorm : recipe.ingredients,
+            exact,
+            related
+          )
+        ).length;
+        return [group, count];
+      })
+    );
   }
 
   function matchesTextToken(haystack, token) {
@@ -431,7 +456,6 @@
     const results = [];
 
     for (const r of state.recipes) {
-      if (state.onlyInstructions && r.instructions.length === 0) continue;
       if (state.maxTime != null && (r.totalMin == null || r.totalMin > state.maxTime)) continue;
       if (state.minRating != null && (r.rating == null || r.rating < state.minRating)) continue;
       if (state.maxKcal != null && (r.kcal == null || r.kcal > state.maxKcal)) continue;
@@ -631,7 +655,6 @@
 
       const badges = [];
       if (r.difficulty) badges.push(`<span class="badge">${escapeHtml(r.difficulty)}</span>`);
-      if (r.instructions.length > 0) badges.push(`<span class="badge badge--ok">Kroki: ${r.instructions.length}</span>`);
       for (const kw of r.keywords.slice(0, 2)) {
         badges.push(`<span class="badge">${escapeHtml(kw)}</span>`);
       }
@@ -684,12 +707,8 @@
           .join("")
       : `<li>Brak listy składników.</li>`;
 
-    const stepsHtml = r.instructions.length
-      ? `<ol class="step-list">${r.instructions.map((s) => `<li>${escapeHtml(s)}</li>`).join("")}</ol>`
-      : `<p class="brand__sub">Brak pobranych kroków przygotowania dla tego przepisu.</p>`;
-
     const hintsHtml = r.hints.length
-      ? `<div class="modal__section"><h3>Wskazówki</h3><ul class="step-list">${r.hints.map((h) => `<li>${escapeHtml(h)}</li>`).join("")}</ul></div>`
+      ? `<div class="modal__section"><h3>Wskazówki</h3><ul class="hint-list">${r.hints.map((h) => `<li>${escapeHtml(h)}</li>`).join("")}</ul></div>`
       : "";
 
     const tagsHtml = [...r.categories, ...r.keywords]
@@ -727,11 +746,6 @@
       <div class="modal__section">
         <h3>Składniki (${r.ingredients.length})</h3>
         <ul class="ing-list">${ingHtml}</ul>
-      </div>
-
-      <div class="modal__section">
-        <h3>Przygotowanie</h3>
-        ${stepsHtml}
       </div>
 
       ${hintsHtml}
@@ -804,12 +818,6 @@
     renderAll();
   });
 
-  els.onlyInstructions.addEventListener("change", (e) => {
-    state.onlyInstructions = e.target.checked;
-    state.shown = PAGE_SIZE;
-    renderAll();
-  });
-
   els.tagSearch.addEventListener("input", (e) => {
     state.tagFilterText = e.target.value;
     renderFacets();
@@ -829,7 +837,6 @@
     state.minRating = 4;
     state.maxKcal = null;
     state.expandSynonyms = true;
-    state.onlyInstructions = false;
     state.difficulty.clear();
     state.tmVersions = new Set(["TM6"]);
     state.categories.clear();
@@ -848,29 +855,9 @@
     els.minRating.value = "4";
     els.maxKcal.value = "";
     els.expandSynonyms.checked = true;
-    els.onlyInstructions.checked = false;
     els.tagSearch.value = "";
     els.sortSelect.value = "reviews";
     renderAll();
-  });
-
-  els.fileInput.addEventListener("change", (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      try {
-        const data = JSON.parse(String(reader.result));
-        if (Array.isArray(data)) {
-          setDataset(data, file.name);
-        } else {
-          alert("Plik JSON powinien zawierać tablicę przepisów.");
-        }
-      } catch (err) {
-        alert("Nie udało się odczytać pliku JSON: " + err.message);
-      }
-    };
-    reader.readAsText(file, "UTF-8");
   });
 
   els.modalClose.addEventListener("click", closeModal);
@@ -885,7 +872,7 @@
   if (Array.isArray(window.RECIPES_DATA)) {
     setDataset(window.RECIPES_DATA, "recipes_data.js");
   } else {
-    els.stats.textContent = "Nie znaleziono recipes_data.js — użyj przycisku „Wczytaj JSON” lub uruchom normalize_data.ps1.";
+    els.stats.textContent = "Nie znaleziono recipes_data.js — uruchom normalize_data.ps1, aby wygenerować dane.";
     renderAll();
   }
 })();
