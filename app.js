@@ -108,6 +108,9 @@
       const tmVersions = asArray(r.tmVersions);
       const ingredients = asArray(r.ingredients);
       const ingredientsNorm = asArray(r.ingredientsNorm);
+      const ingredientGroupMap = r.ingredientGroupMap && typeof r.ingredientGroupMap === "object"
+        ? r.ingredientGroupMap
+        : {};
       const hints = asArray(r.hints);
 
       const textSearch = fold([r.title, ...categories, ...keywords].join(" | "));
@@ -119,6 +122,7 @@
         tmVersions,
         ingredients,
         ingredientsNorm,
+        ingredientGroupMap,
         hints,
         _titleFold: r.titleFold ? fold(r.titleFold) : fold(r.title),
         _textSearch: textSearch,
@@ -186,7 +190,7 @@
 
       // 1. Podpowiadaj również nazwy grup z taksonomii (np. kurczak, mięso, nabiał, orzech)
       if (state.expandSynonyms) {
-        for (const groupKey of Object.keys(INGREDIENT_TAXONOMY)) {
+        for (const groupKey of state.ingredientGroupCounts.keys()) {
           if (already.has(groupKey)) continue;
           const exact = groupKey === q;
           const starts = groupKey.startsWith(q);
@@ -322,110 +326,33 @@
     return word.replace(/(owych|owego|owej|owym|owie|ami|ach|ów|ow|ek|ki|ka|ku|ke|ie|ia|ii|io|ą|ę|y|i|a|e|o|u)$/, "");
   }
 
-  // Jednokierunkowa taksonomia składników: pojęcie ogólne -> bardziej szczegółowe
-  const INGREDIENT_TAXONOMY = {
-    "cebula": ["cebula", "szalotka", "dymka", "cebulka"],
-    "jajko": ["jajko", "jajo", "zoltko", "bialko"],
-    "jajo": ["jajko", "jajo", "zoltko", "bialko"],
-    "cukier": ["cukier", "puder", "trzcinowy", "waniliowy", "zelujacy"],
-    "drozdze": ["drozdz"],
-    "maka": ["maka", "pszenna", "orkiszowa", "zytnia", "gryczana", "kukurydziana", "ryzowa", "migdalowa", "kokosowa"],
-    "pomidor": ["pomidor", "passata", "przecier pomidorowy", "koncentrat pomidorowy"],
-    "papryka": ["papryka", "chili", "chilli", "jalapeno", "pepperoni"],
-    "olej": ["olej", "oliwa", "rzepakowy", "slonecznikowy", "sezamowy", "lniany"],
-    "ser": ["ser", "parmezan", "mozzarella", "feta", "cheddar", "mascarpone", "ricotta", "twarog", "gouda", "camembert", "brie", "halloumi", "gorgonzola", "pecorino", "grana padano"],
-    "nabial": ["mleko", "smietana", "smietanka", "jogurt", "kefir", "maslanka", "maslo", "twarog", "ser", "mascarpone", "ricotta", "feta", "parmezan", "mozzarella"],
-    "orzech": ["orzech", "wloskie", "laskowe", "pistacj", "migdal", "nerkowc", "pekan", "arachid", "makadamia", "pinii"],
-    "cytrus": ["cytryna", "limonka", "pomarancz", "grejpfrut", "mandarynk"],
-    "ryba": ["ryba", "losos", "dorsz", "tunczyk", "sledz", "pstrag", "makrel", "mintaj", "sandacz", "halibut", "szprot", "sardynk"],
-    "owoce morza": ["krewetk", "malz", "kalmar", "osmiornic", "przegrzebk"],
-    "drob": ["kurczak", "indyk", "kaczk", "ges"],
-    "kurczak": ["kurczak", "piers z kurczaka", "udko z kurczaka", "podudzie z kurczaka", "skrzydelka z kurczaka", "noga z kurczaka", "tuszka z kurczaka"],
-    "wieprzowina": ["wieprzowina", "schab", "karkowka", "poledwica wieprzowa", "poledwiczki wieprzowe", "lopatka wieprzowa", "zeberka wieprzowe", "boczek", "kielbasa wieprzowa"],
-    "wolowina": ["wolowina", "poledwica wolowa", "antrykot", "rostbef"],
-    "boczek": ["boczek", "boczek wedzony", "boczek parzony"],
-    "szynka": ["szynka", "szynka gotowana", "szynka parmenska", "szynka serrano", "szynka szwarcwaldzka", "szynka dlugodojrzewajaca", "szynka drobiowa"],
-    "kielbasa": ["kielbasa", "kielbasa wieprzowa", "biala kielbasa", "chorizo"],
-    "mieso": ["kurczak", "indyk", "kaczk", "wolowin", "wieprzowin", "cielecin", "jagniecin", "boczek", "szynk", "kielbas", "chorizo", "mieso", "schab", "poledwic", "karkowk", "lopatk", "zeberk"],
-    "grzyb": ["grzyb", "pieczark", "borowik", "kurk", "podgrzybek", "boczniak", "shiitake", "prawdziwek"],
-    "ziola": ["bazylia", "oregano", "tymianek", "rozmaryn", "pietruszk", "koperek", "kolendr", "mieta", "majeranek", "szalwi", "szczypiorek", "estragon", "lubczyk"],
-    "ocet": ["ocet", "winny", "balsamiczny", "jablkowy", "ryzowy", "spirytusowy"],
-    "czekolada": ["czekolad", "kakao"],
-    "makaron": ["makaron", "spaghetti", "penne", "fusilli", "tagliatelle", "lasagne", "rigatoni", "farfalle", "soba", "udon", "ramen"],
-    "ryz": ["ryz", "basmati", "jasminowy", "arborio"],
-    "salata": ["salata", "rukola", "roszponka", "szpinak"],
-    "straczki": ["fasol", "ciecierzyc", "soczewic", "groch", "bob"],
-    "fasola": ["fasol", "ciecierzyc", "soczewic"],
-    "owoce jagodowe": ["jagod", "borowk", "malin", "truskawk", "jezyn", "porzeczk"],
-    "smietana": ["smietana", "smietanka", "kremowk", "mascarpone"]
-  };
-
-  function expandTerm(token) {
-    const f = normalizeIngredientTerm(token);
-    const related = state.expandSynonyms
-      ? (INGREDIENT_TAXONOMY[f] || [])
-          .map(normalizeIngredientTerm)
-          .filter((candidate) => candidate !== f)
-      : [];
-    return { exact: f, related };
-  }
-
-  function matchesIngredientToken(ingredients, token) {
+  function matchesIngredientToken(recipe, token, ingredientFilter) {
     if (!token) return true;
-    const { exact, related } = expandTerm(token);
-    return matchesIngredientCandidates(ingredients, exact, related);
-  }
-
-  function matchesIngredientCandidates(ingredients, exact, related) {
-    for (const ingredient of ingredients) {
+    const exact = normalizeIngredientTerm(token);
+    const ingredients = ingredientFilter === undefined
+      ? (recipe.ingredientsNorm.length ? recipe.ingredientsNorm : recipe.ingredients)
+      : [ingredientFilter];
+    const matchesExact = ingredients.some((ingredient) => {
       const normalizedIngredient = normalizeIngredientTerm(ingredient);
-      const words = normalizedIngredient.split(/\s+/).map(normalizeIngredientTerm);
-      if (ingredientMatchesCandidates(normalizedIngredient, words, exact, related)) return true;
-    }
-    return false;
-  }
+      return normalizedIngredient === exact || normalizedIngredient.split(/\s+/).includes(exact);
+    });
+    if (matchesExact || !state.expandSynonyms) return matchesExact;
 
-  function ingredientMatchesCandidates(normalizedIngredient, words, exact, related) {
-    if (normalizedIngredient === exact || words.includes(exact)) return true;
-    return related.some((candidate) =>
-      normalizedIngredient === candidate || words.some((word) => word.startsWith(candidate))
-    );
+    if (ingredientFilter !== undefined) {
+      return (recipe.ingredientGroupMap[ingredientFilter] || []).includes(exact);
+    }
+    return Object.values(recipe.ingredientGroupMap).some((groups) => groups.includes(exact));
   }
 
   function buildIngredientGroupCounts() {
-    const groups = Object.entries(INGREDIENT_TAXONOMY).map(([key, children]) => {
-      const exact = normalizeIngredientTerm(key);
-      return {
-        key,
-        exact,
-        related: children
-          .map(normalizeIngredientTerm)
-          .filter((candidate) => candidate !== exact)
-      };
-    });
-    const counts = new Map(groups.map(({ key }) => [key, 0]));
-    const ingredientMatches = new Map();
+    const counts = new Map(
+      (window.RECIPES_INGREDIENT_GROUPS || []).map((key) => [key, 0])
+    );
 
     for (const recipe of state.recipes) {
-      const matchedGroups = new Set();
-      const ingredients = recipe.ingredientsNorm.length ? recipe.ingredientsNorm : recipe.ingredients;
-      for (const ingredient of ingredients) {
-        const normalizedIngredient = normalizeIngredientTerm(ingredient);
-        if (!ingredientMatches.has(normalizedIngredient)) {
-          const words = normalizedIngredient.split(/\s+/).map(normalizeIngredientTerm);
-          const matches = groups
-            .filter(({ exact, related }) =>
-              ingredientMatchesCandidates(normalizedIngredient, words, exact, related)
-            )
-            .map(({ key }) => key);
-          ingredientMatches.set(normalizedIngredient, matches);
-        }
-        for (const key of ingredientMatches.get(normalizedIngredient)) {
-          matchedGroups.add(key);
-        }
-      }
+      const matchedGroups = new Set(Object.values(recipe.ingredientGroupMap).flat());
       for (const key of matchedGroups) {
-        counts.set(key, counts.get(key) + 1);
+        counts.set(key, (counts.get(key) || 0) + 1);
       }
     }
 
@@ -438,10 +365,7 @@
 
   function matchesRecipeQueryToken(recipe, token) {
     return matchesTextToken(recipe._textSearch, token) ||
-      matchesIngredientToken(
-        recipe.ingredientsNorm.length ? recipe.ingredientsNorm : recipe.ingredients,
-        token
-      );
+      matchesIngredientToken(recipe, token);
   }
 
   function parseChipInput(raw) {
@@ -511,19 +435,13 @@
       }
 
       if (exc.length > 0) {
-        if (exc.some((term) => matchesIngredientToken(
-          r.ingredientsNorm.length ? r.ingredientsNorm : r.ingredients,
-          term
-        ))) continue;
+        if (exc.some((term) => matchesIngredientToken(r, term))) continue;
       }
 
       let matchedCount = 0;
       if (inc.length > 0) {
         for (const term of inc) {
-          if (matchesIngredientToken(
-            r.ingredientsNorm.length ? r.ingredientsNorm : r.ingredients,
-            term
-          )) matchedCount++;
+          if (matchesIngredientToken(r, term)) matchedCount++;
         }
         if (state.matchMode === "all" && matchedCount < inc.length) continue;
         if (state.matchMode === "any" && matchedCount === 0) continue;
@@ -725,7 +643,7 @@
       ? r.ingredients
           .map((ing) => {
             const isMatched = inc.length > 0 && inc.some((t) =>
-              matchesIngredientToken([ing], t)
+              matchesIngredientToken(r, t, ing)
             );
             return `<li class="${isMatched ? "is-matched" : ""}">${escapeHtml(ing)}</li>`;
           })

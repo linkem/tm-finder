@@ -56,10 +56,18 @@ $canonicalProperties = @($normalizationConfig.canonicalMap.PSObject.Properties)
 if ($canonicalProperties.Count -eq 0) {
     throw "Brak wymaganej konfiguracji canonicalMap w pliku: $configPath"
 }
+$taxonomyProperties = @($normalizationConfig.ingredientTaxonomy.PSObject.Properties)
+if ($taxonomyProperties.Count -eq 0) {
+    throw "Brak wymaganej konfiguracji ingredientTaxonomy w pliku: $configPath"
+}
 $unitPattern = [string]$normalizationConfig.unitPattern
 $canonicalMap = @{}
 foreach ($property in $canonicalProperties) {
     $canonicalMap[$property.Name] = [string]$property.Value
+}
+$ingredientTaxonomy = [ordered]@{}
+foreach ($property in $taxonomyProperties) {
+    $ingredientTaxonomy[$property.Name] = @($property.Value | ForEach-Object { Remove-Diacritics ([string]$_) })
 }
 
 function Normalize-Ingredient {
@@ -131,6 +139,41 @@ function Normalize-Ingredient {
     return $s
 }
 
+function Get-IngredientGroupKeys {
+    param([string]$NormalizedIngredient)
+    if ([string]::IsNullOrWhiteSpace($NormalizedIngredient)) { return @() }
+
+    $folded = Remove-Diacritics $NormalizedIngredient
+    $words = @($folded -split '\s+' | Where-Object { $_ })
+    $matched = New-Object System.Collections.Generic.List[string]
+
+    foreach ($group in $ingredientTaxonomy.GetEnumerator()) {
+        $groupKey = Remove-Diacritics ([string]$group.Key)
+        $isMatch = ($folded -eq $groupKey) -or ($words -contains $groupKey)
+        if (-not $isMatch) {
+            foreach ($candidate in $group.Value) {
+                if ($candidate -eq $groupKey) { continue }
+                $candidateMatch = $folded -eq $candidate
+                if (-not $candidateMatch) {
+                    foreach ($word in $words) {
+                        if ($word.StartsWith([string]$candidate, [System.StringComparison]::Ordinal)) {
+                            $candidateMatch = $true
+                            break
+                        }
+                    }
+                }
+                if ($candidateMatch) {
+                    $isMatch = $true
+                    break
+                }
+            }
+        }
+        if ($isMatch) { $matched.Add([string]$group.Key) }
+    }
+
+    return $matched.ToArray()
+}
+
 function Ensure-StringArray {
     param($Value)
     if ($null -eq $Value) { return @() }
@@ -199,6 +242,7 @@ if ($byId.Count -eq 0) {
 
 # 3. Normalizacja
 $normalized = New-Object System.Collections.Generic.List[object]
+$ingredientGroupCache = @{}
 
 foreach ($id in ($byId.Keys | Sort-Object)) {
     $d = $byId[$id]
@@ -233,11 +277,20 @@ foreach ($id in ($byId.Keys | Sort-Object)) {
 
     $ingredientsNorm = @()
     $ingredientsSeen = @{}
+    $ingredientGroupMap = [ordered]@{}
     foreach ($ing in $ingredients) {
         $ni = Normalize-Ingredient $ing
-        if ($ni -and -not $ingredientsSeen.ContainsKey($ni)) {
+        if (-not $ni) { continue }
+        if (-not $ingredientsSeen.ContainsKey($ni)) {
             $ingredientsSeen[$ni] = $true
             $ingredientsNorm += $ni
+        }
+        if (-not $ingredientGroupCache.ContainsKey($ni)) {
+            $ingredientGroupCache[$ni] = @(Get-IngredientGroupKeys $ni)
+        }
+        $groupKeys = $ingredientGroupCache[$ni]
+        if ($groupKeys.Count -gt 0) {
+            $ingredientGroupMap[[string]$ing] = $groupKeys
         }
     }
 
@@ -268,6 +321,7 @@ foreach ($id in ($byId.Keys | Sort-Object)) {
         protein           = $protein
         ingredients       = $ingredients
         ingredientsNorm   = $ingredientsNorm
+        ingredientGroupMap = $ingredientGroupMap
         ingredientsSearch = $ingredientsSearch
         instructions      = $instructions
         hints             = $hints
@@ -281,7 +335,8 @@ $jsonText = $normalized | ConvertTo-Json -Depth 10 -Compress
 [System.IO.File]::WriteAllText((Join-Path (Get-Location) $OutputJson), $jsonText, $utf8NoBom)
 
 $ingredientMapJson = $canonicalMap | ConvertTo-Json -Depth 5 -Compress
-$jsText = "window.RECIPES_INGREDIENT_MAP = " + $ingredientMapJson + ";`nwindow.RECIPES_DATA = " + $jsonText + ";"
+$ingredientGroupsJson = @($ingredientTaxonomy.Keys) | ConvertTo-Json -Depth 5 -Compress
+$jsText = "window.RECIPES_INGREDIENT_MAP = " + $ingredientMapJson + ";`nwindow.RECIPES_INGREDIENT_GROUPS = " + $ingredientGroupsJson + ";`nwindow.RECIPES_DATA = " + $jsonText + ";"
 [System.IO.File]::WriteAllText((Join-Path (Get-Location) $OutputJs), $jsText, $utf8NoBom)
 
 $withInstr = ($normalized | Where-Object { $_.instructions.Count -gt 0 }).Count
