@@ -218,7 +218,11 @@
         });
       }
 
-      matches.sort((a, b) => b.score - a.score || (b.item.count || 0) - (a.item.count || 0));
+      matches.sort((a, b) =>
+        (b.item.isGroup ? 1 : 0) - (a.item.isGroup ? 1 : 0) ||
+        b.score - a.score ||
+        (b.item.count || 0) - (a.item.count || 0)
+      );
       const top = matches.slice(0, 10);
 
       if (top.length === 0) {
