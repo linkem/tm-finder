@@ -175,7 +175,7 @@
     function render() {
       const raw = inputEl.value;
       const currentPart = raw.includes(",") ? raw.split(",").pop() : raw;
-      const q = fold(currentPart.trim());
+      const q = normalizeIngredientTerm(currentPart.trim());
 
       if (!q) {
         hide();
@@ -192,24 +192,30 @@
       if (state.expandSynonyms) {
         for (const groupKey of Object.keys(INGREDIENT_TAXONOMY)) {
           if (already.has(groupKey)) continue;
+          const exact = groupKey === q;
           const starts = groupKey.startsWith(q);
           const contains = !starts && (groupKey.includes(q) || (qStem.length >= 3 && groupKey.includes(qStem)));
           if (!starts && !contains) continue;
           seenSuggestions.add(groupKey);
           matches.push({
             item: { name: groupKey, fold: groupKey, count: null, isGroup: true },
-            score: starts ? 3 : 2
+            score: exact ? 4 : starts ? 1 : 0
           });
         }
       }
 
       // 2. Konkretne znormalizowane składniki z bazy
       for (const item of state.ingredientVocab) {
-        if (already.has(item.fold) || seenSuggestions.has(item.fold)) continue;
-        const starts = item.fold.startsWith(q);
-        const contains = !starts && (item.fold.includes(q) || (qStem.length >= 3 && item.fold.includes(qStem)));
+        const itemFold = normalizeIngredientTerm(item.fold);
+        if (already.has(itemFold) || seenSuggestions.has(itemFold)) continue;
+        const exact = itemFold === q;
+        const starts = itemFold.startsWith(q);
+        const contains = !starts && (itemFold.includes(q) || (qStem.length >= 3 && itemFold.includes(qStem)));
         if (!starts && !contains) continue;
-        matches.push({ item, score: starts ? 2 : 1 });
+        matches.push({
+          item: { ...item, fold: itemFold },
+          score: exact ? 5 : starts ? 3 : 1
+        });
       }
 
       matches.sort((a, b) => b.score - a.score || (b.item.count || 0) - (a.item.count || 0));
@@ -349,27 +355,25 @@
   };
 
   function expandTerm(token) {
-    if (!state.expandSynonyms) return [token];
     const f = normalizeIngredientTerm(token);
-    for (const [key, children] of Object.entries(INGREDIENT_TAXONOMY)) {
-      if (key === f) {
-        return [...new Set([f, ...children])];
-      }
-    }
-    return [f];
+    const related = state.expandSynonyms
+      ? (INGREDIENT_TAXONOMY[f] || [])
+          .map(normalizeIngredientTerm)
+          .filter((candidate) => candidate !== f)
+      : [];
+    return { exact: f, related };
   }
 
   function matchesIngredientToken(ingredients, token) {
     if (!token) return true;
-    const candidates = expandTerm(token).map(normalizeIngredientTerm);
+    const { exact, related } = expandTerm(token);
     for (const ingredient of ingredients) {
       const normalizedIngredient = normalizeIngredientTerm(ingredient);
       const words = normalizedIngredient.split(/\s+/).map(normalizeIngredientTerm);
-      if (candidates.some((candidate) =>
-        normalizedIngredient === candidate || words.includes(candidate)
-      )) {
-        return true;
-      }
+      if (normalizedIngredient === exact || words.includes(exact)) return true;
+      if (related.some((candidate) =>
+        normalizedIngredient === candidate || words.some((word) => word.startsWith(candidate))
+      )) return true;
     }
     return false;
   }
