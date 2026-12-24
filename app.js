@@ -380,31 +380,56 @@
     for (const ingredient of ingredients) {
       const normalizedIngredient = normalizeIngredientTerm(ingredient);
       const words = normalizedIngredient.split(/\s+/).map(normalizeIngredientTerm);
-      if (normalizedIngredient === exact || words.includes(exact)) return true;
-      if (related.some((candidate) =>
-        normalizedIngredient === candidate || words.some((word) => word.startsWith(candidate))
-      )) return true;
+      if (ingredientMatchesCandidates(normalizedIngredient, words, exact, related)) return true;
     }
     return false;
   }
 
-  function buildIngredientGroupCounts() {
-    state.ingredientGroupCounts = new Map(
-      Object.entries(INGREDIENT_TAXONOMY).map(([group, children]) => {
-        const exact = normalizeIngredientTerm(group);
-        const related = children
-          .map(normalizeIngredientTerm)
-          .filter((candidate) => candidate !== exact);
-        const count = state.recipes.filter((recipe) =>
-          matchesIngredientCandidates(
-            recipe.ingredientsNorm.length ? recipe.ingredientsNorm : recipe.ingredients,
-            exact,
-            related
-          )
-        ).length;
-        return [group, count];
-      })
+  function ingredientMatchesCandidates(normalizedIngredient, words, exact, related) {
+    if (normalizedIngredient === exact || words.includes(exact)) return true;
+    return related.some((candidate) =>
+      normalizedIngredient === candidate || words.some((word) => word.startsWith(candidate))
     );
+  }
+
+  function buildIngredientGroupCounts() {
+    const groups = Object.entries(INGREDIENT_TAXONOMY).map(([key, children]) => {
+      const exact = normalizeIngredientTerm(key);
+      return {
+        key,
+        exact,
+        related: children
+          .map(normalizeIngredientTerm)
+          .filter((candidate) => candidate !== exact)
+      };
+    });
+    const counts = new Map(groups.map(({ key }) => [key, 0]));
+    const ingredientMatches = new Map();
+
+    for (const recipe of state.recipes) {
+      const matchedGroups = new Set();
+      const ingredients = recipe.ingredientsNorm.length ? recipe.ingredientsNorm : recipe.ingredients;
+      for (const ingredient of ingredients) {
+        const normalizedIngredient = normalizeIngredientTerm(ingredient);
+        if (!ingredientMatches.has(normalizedIngredient)) {
+          const words = normalizedIngredient.split(/\s+/).map(normalizeIngredientTerm);
+          const matches = groups
+            .filter(({ exact, related }) =>
+              ingredientMatchesCandidates(normalizedIngredient, words, exact, related)
+            )
+            .map(({ key }) => key);
+          ingredientMatches.set(normalizedIngredient, matches);
+        }
+        for (const key of ingredientMatches.get(normalizedIngredient)) {
+          matchedGroups.add(key);
+        }
+      }
+      for (const key of matchedGroups) {
+        counts.set(key, counts.get(key) + 1);
+      }
+    }
+
+    state.ingredientGroupCounts = counts;
   }
 
   function matchesTextToken(haystack, token) {
