@@ -2,7 +2,7 @@
 <html lang="pl">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content">
   <title>Wyszukiwarka przepisów Cookidoo</title>
   <link rel="stylesheet" href="style.css">
 </head>
@@ -24,6 +24,23 @@
   </header>
 
   <main class="layout">
+    <div class="search-bar">
+      <input
+        id="search-input"
+        type="search"
+        placeholder="Szukaj po nazwie, składniku, tagu lub kategorii (np. sledz, ciasteczka, obiad)..."
+        autocomplete="off"
+      >
+      <select id="sort-select" aria-label="Sortowanie">
+        <option value="reviews" selected>Najpopularniejsze (opinie)</option>
+        <option value="rating">Najwyższa ocena</option>
+        <option value="match">Najwięcej pasujących składników</option>
+        <option value="time">Najkrótszy czas</option>
+        <option value="kcal">Najmniej kcal</option>
+        <option value="newest">Najnowsze</option>
+        <option value="title">Alfabetycznie (A–Z)</option>
+      </select>
+    </div>
     <aside class="sidebar" aria-label="Filtry">
       <div class="filter-group">
         <label class="filter-label" for="include-input">Mam w lodówce (składniki)</label>
@@ -100,24 +117,6 @@
     </aside>
 
     <section class="content">
-      <div class="search-bar">
-        <input
-          id="search-input"
-          type="search"
-          placeholder="Szukaj po nazwie, składniku, tagu lub kategorii (np. sledz, ciasteczka, obiad)..."
-          autocomplete="off"
-        >
-        <select id="sort-select" aria-label="Sortowanie">
-          <option value="reviews" selected>Najpopularniejsze (opinie)</option>
-          <option value="rating">Najwyższa ocena</option>
-          <option value="match">Najwięcej pasujących składników</option>
-          <option value="time">Najkrótszy czas</option>
-          <option value="kcal">Najmniej kcal</option>
-          <option value="newest">Najnowsze</option>
-          <option value="title">Alfabetycznie (A–Z)</option>
-        </select>
-      </div>
-
       <div class="results-meta">
         <span id="results-count">0 wyników</span>
         <span id="active-summary" class="results-meta__hint"></span>

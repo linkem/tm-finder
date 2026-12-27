@@ -113,11 +113,15 @@ body {
   padding: 20px;
   display: grid;
   grid-template-columns: 300px 1fr;
+  grid-template-areas:
+    "sidebar search"
+    "sidebar content";
   gap: 20px;
   align-items: start;
 }
 
 .sidebar {
+  grid-area: sidebar;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -369,10 +373,15 @@ select:focus {
 }
 
 .search-bar {
+  grid-area: search;
   display: grid;
   grid-template-columns: 1fr 240px;
   gap: 10px;
   margin-bottom: 12px;
+}
+
+.content {
+  grid-area: content;
 }
 
 .search-bar input {
@@ -627,6 +636,10 @@ select:focus {
 @media (max-width: 960px) {
   .layout {
     grid-template-columns: 1fr;
+    grid-template-areas:
+      "search"
+      "sidebar"
+      "content";
   }
   .sidebar {
     position: static;
