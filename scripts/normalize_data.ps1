@@ -95,8 +95,10 @@ function Normalize-Ingredient {
     $s = [System.Net.WebUtility]::HtmlDecode($s)
     # Usuń nawiasy z uwagami
     $s = [regex]::Replace($s, '\([^)]*\)', ' ')
-    # Usuń wiodące liczby i ułamki (także unicode ½ ¼ ¾ itp. oraz zakresy typu "¼ - ½")
-    $s = [regex]::Replace($s, '^\s*(?:ok\.?\s*)?[\d¼½¾⅓⅔⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞]+(?:[.,/][\d¼½¾⅓⅔⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞]+)?(?:\s*[-–]\s*[\d¼½¾⅓⅔⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞]+(?:[.,/][\d¼½¾⅓⅔⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞]+)?)?\s*', '')
+    # Usuń wiodące liczby i ułamki, także liczby mieszane i zakresy.
+    $numberPattern = '[\d¼½¾⅓⅔⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞]+(?:[.,/][\d¼½¾⅓⅔⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞]+)?(?:\s+[\d¼½¾⅓⅔⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞]+(?:[.,/][\d¼½¾⅓⅔⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞]+)?)?'
+    $quantityPattern = '^\s*(?:ok\.?\s*)?' + $numberPattern + '(?:\s*[-–]\s*' + $numberPattern + ')?\s*'
+    $s = [regex]::Replace($s, $quantityPattern, '')
     # Usuń jednostki (nawet 3x jeśli wystąpią po sobie np. "½ łyżeczki ...")
     for ($i = 0; $i -lt 3; $i++) {
         $next = [regex]::Replace($s, $unitPattern, '', [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)

@@ -1,5 +1,5 @@
 {
-  "unitPattern": "^(?:[\\d¼½¾⅓⅔⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞]+(?:[.,/–-][\\d¼½¾⅓⅔⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞]+)?\\s*(?:[\\d¼½¾⅓⅔⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞]+\\s*)?(?:[-–]\\s*[\\d¼½¾⅓⅔⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞]+(?:\\s*[\\d¼½¾⅓⅔⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞]+)?(?:[.,/][\\d¼½¾⅓⅔⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞]+)?)?\\s*)?(?:płaska|płaską|płaskiej|płaskie|płaskich|czubata|czubatą|czubatej|czubate|czubatych)?\\s*(?:kg|dag|dkg|g|mg|l|ml|szkl\\.?|szklank[aię]|szklanek|łyżk[aię]|łyżek|łyżeczk[aię]|łyżeczek|lyzk[aię]|lyzek|lyzeczk[aię]|lyzeczek|szczypt[ayę]?|szt\\.?|sztuk[ai]?|ząbk[aóiów]*|ząbek|zabk[aóiów]*|zabek|pęczk[aóiów]*|pęczek|peczek|garść|garści|opak\\.?|opakowani[ae]|puszk[aię]|puszek|plastr[aówy]*|plasterk[aói]*|plasterek|kropl[aei]|liść|liści[ae]?|lisc[ie]?|kawałk[aóiów]*|kawałek|gałązk[aię]|gałązek|łodyg[aię]?|łodyżk[aię]?|kromk[aię]|kromek|torebk[aię]|torebek|kostk[aię]|kostek|zestaw|porcj[aei]|do smaku|trochę|odrobinę)\\b\\.?\\s*",
+  "unitPattern": "^(?:[\\d¼½¾⅓⅔⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞]+(?:[.,/–-][\\d¼½¾⅓⅔⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞]+)?\\s*(?:[\\d¼½¾⅓⅔⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞]+\\s*)?(?:[-–]\\s*[\\d¼½¾⅓⅔⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞]+(?:\\s*[\\d¼½¾⅓⅔⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞]+)?(?:[.,/][\\d¼½¾⅓⅔⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞]+)?)?\\s*)?(?:płaska|płaską|płaskiej|płaskie|płaskich|czubata|czubatą|czubatej|czubate|czubatych)?\\s*(?:kg|dag|dkg|g|mg|l|ml|szkl\\.?|szklank[aię]|szklanek|łyżk[aięą]|łyżek|łyżeczk[aięą]|łyżeczek|lyzk[aię]|lyzek|lyzeczk[aię]|lyzeczek|szczypt[ayę]?|szt\\.?|sztuk[ai]?|ząbk[aóiów]*|ząbek|zabk[aóiów]*|zabek|pęczk[aóiów]*|pęczek|peczek|garść|garści|opak\\.?|opakowani[ae]|puszk[aię]|puszek|plastr[aówy]*|plasterk[aói]*|plasterek|kropl[aei]|liść|liści[ae]?|lisc[ie]?|kawałk[aóiów]*|kawałek|gałązk[aię]|gałązek|łodyg[aię]?|łodyżk[aię]?|kromk[aię]|kromek|torebk[aię]|torebek|kostk[aię]|kostek|zestaw|porcj[aei]|do smaku|trochę|odrobinę)\\b\\.?\\s*",
   "canonicalMap": {
     "woda": ["wody", "wrząca woda", "wrzącej wody", "ciepła woda", "ciepłej wody", "zimna woda", "zimnej wody", "gorąca woda", "gorącej wody"],
     "woda mineralna": ["wody mineralnej"],
@@ -443,6 +443,7 @@
     "syrop daktylowy": ["syropu daktylowego"],
     "wafelek do lodów": ["wafelki do lodów", "wafelków do lodów"],
     "wafle tortowe": ["wafli tortowych"],
+    "chałka": ["chałki"],
     "sucharek": ["sucharki", "sucharków"],
     "warzywa": ["warzyw"],
     "żelki": ["żelków"]

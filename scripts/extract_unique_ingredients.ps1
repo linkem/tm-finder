@@ -1,6 +1,6 @@
 param(
     [string]$InputPath = (Join-Path $PSScriptRoot "recipes_normalized.json"),
-    [string]$OutputPath = (Join-Path $PSScriptRoot "ingredients_unique_norm.txt")
+    [string]$OutputPath = (Join-Path $PSScriptRoot "ingredients_unique_norm_2.txt")
 )
 
 $ErrorActionPreference = "Stop"

@@ -680,7 +680,19 @@
     }
   }
 
-  function openModal(r) {
+  function openModal(r, updateHistory = true) {
+    if (updateHistory) {
+      const currentState = history.state && typeof history.state === "object"
+        ? history.state
+        : {};
+      const nextState = { ...currentState, cookidoRecipeModalId: r.id };
+      if (currentState.cookidoRecipeModalId) {
+        history.replaceState(nextState, "", location.href);
+      } else {
+        history.pushState(nextState, "", location.href);
+      }
+    }
+
     const inc = state.includeIngredients;
     const ingHtml = r.ingredients.length
       ? r.ingredients
@@ -741,6 +753,10 @@
   }
 
   function closeModal() {
+    if (!els.modalBackdrop.hidden && history.state?.cookidoRecipeModalId) {
+      history.back();
+      return;
+    }
     els.modalBackdrop.hidden = true;
   }
 
@@ -850,6 +866,17 @@
   els.modalClose.addEventListener("click", closeModal);
   els.modalBackdrop.addEventListener("click", (e) => {
     if (e.target === els.modalBackdrop) closeModal();
+  });
+  window.addEventListener("popstate", (e) => {
+    const recipeId = e.state?.cookidoRecipeModalId;
+    if (recipeId) {
+      const recipe = state.recipes.find((item) => item.id === recipeId);
+      if (recipe) {
+        openModal(recipe, false);
+        return;
+      }
+    }
+    els.modalBackdrop.hidden = true;
   });
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && !els.modalBackdrop.hidden) closeModal();
