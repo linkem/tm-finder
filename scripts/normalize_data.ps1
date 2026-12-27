@@ -63,7 +63,24 @@ if ($taxonomyProperties.Count -eq 0) {
 $unitPattern = [string]$normalizationConfig.unitPattern
 $canonicalMap = @{}
 foreach ($property in $canonicalProperties) {
-    $canonicalMap[$property.Name] = [string]$property.Value
+    $canonicalName = [string]$property.Name
+    if ([string]::IsNullOrWhiteSpace($canonicalName)) {
+        throw "canonicalMap zawiera pustą nazwę kanoniczną w pliku: $configPath"
+    }
+    if ($property.Value -isnot [System.Array] -or $property.Value.Count -eq 0) {
+        throw "Wartość canonicalMap dla '$canonicalName' musi być niepustą listą wariantów w pliku: $configPath"
+    }
+
+    foreach ($variant in $property.Value) {
+        $variantName = [string]$variant
+        if ([string]::IsNullOrWhiteSpace($variantName)) {
+            throw "canonicalMap zawiera pusty wariant dla '$canonicalName' w pliku: $configPath"
+        }
+        if ($canonicalMap.ContainsKey($variantName) -and $canonicalMap[$variantName] -ne $canonicalName) {
+            throw "Wariant '$variantName' jest przypisany do więcej niż jednej nazwy kanonicznej w pliku: $configPath"
+        }
+        $canonicalMap[$variantName] = $canonicalName
+    }
 }
 $ingredientTaxonomy = [ordered]@{}
 foreach ($property in $taxonomyProperties) {

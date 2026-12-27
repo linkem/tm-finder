@@ -1,27 +1,16 @@
 param(
-    [string]$InputPath = (Join-Path $PSScriptRoot "detale.jsonl"),
-    [string]$OutputPath = (Join-Path $PSScriptRoot "ingredients_unique.txt")
+    [string]$InputPath = (Join-Path $PSScriptRoot "recipes_normalized.json"),
+    [string]$OutputPath = (Join-Path $PSScriptRoot "ingredients_unique_norm.txt")
 )
 
 $ErrorActionPreference = "Stop"
+$recipes = Get-Content -LiteralPath $InputPath -Raw -Encoding UTF8 | ConvertFrom-Json
 $uniqueIngredients = [System.Collections.Generic.HashSet[string]]::new(
     [System.StringComparer]::OrdinalIgnoreCase
 )
-$lineNumber = 0
 
-foreach ($line in Get-Content -LiteralPath $InputPath -Encoding UTF8) {
-    $lineNumber++
-    if ([string]::IsNullOrWhiteSpace($line)) {
-        continue
-    }
-
-    try {
-        $recipe = ConvertFrom-Json -InputObject $line -ErrorAction Stop
-    } catch {
-        throw "Nieprawidłowy JSON w linii ${lineNumber}: $($_.Exception.Message)"
-    }
-
-    foreach ($ingredient in @($recipe.ingredients)) {
+foreach ($recipe in $recipes) {
+    foreach ($ingredient in @($recipe.ingredientsNorm)) {
         if ($null -eq $ingredient) {
             continue
         }
