@@ -352,8 +352,7 @@
     state.recipes = hydrateRecipes(rawList);
     buildIngredientVocab();
     buildIngredientGroupCounts();
-    const withTags = state.recipes.filter((r) => r.keywords.length > 0).length;
-    els.stats.textContent = `${state.recipes.length} przepisów • z tagami: ${withTags}${sourceLabel ? " (" + sourceLabel + ")" : ""}`;
+    els.stats.textContent = `${state.recipes.length} przepisów`;
     renderAll();
   }
 
