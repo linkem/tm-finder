@@ -7,3 +7,4 @@ recipes_normalized.json
 .DS_Store
 Thumbs.db
 ingredients_unique.txt
+ingredients_unique_norm.txt

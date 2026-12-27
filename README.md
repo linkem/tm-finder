@@ -99,7 +99,8 @@ Its input and output paths are relative to the current working directory.
 The normalizer configuration contains:
 
 - `unitPattern`: units and quantity text to remove from ingredient lines.
-- `canonicalMap`: ingredient phrases mapped to their canonical names.
+- `canonicalMap`: canonical ingredient names mapped to arrays of equivalent
+  phrases, for example `"szalotka": ["cebul szalotek", "cebuli szalotki"]`.
 - `ingredientTaxonomy`: group names and ingredient terms used to precompute
   each recipe's group associations.
 
