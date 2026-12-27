@@ -91,6 +91,8 @@ function Normalize-Ingredient {
     param([string]$Raw)
     if ([string]::IsNullOrWhiteSpace($Raw)) { return "" }
     $s = $Raw.Trim().ToLowerInvariant()
+    $s = $s.Replace("&frac13;", "⅓").Replace("&frac18;", "⅛").Replace("&frac23;", "⅔")
+    $s = [System.Net.WebUtility]::HtmlDecode($s)
     # Usuń nawiasy z uwagami
     $s = [regex]::Replace($s, '\([^)]*\)', ' ')
     # Usuń wiodące liczby i ułamki (także unicode ½ ¼ ¾ itp. oraz zakresy typu "¼ - ½")
